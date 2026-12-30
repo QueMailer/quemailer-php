@@ -1,0 +1,38 @@
+{
+    "name": "quemailer/quemailer-php",
+    "description": "Official PHP SDK for QueMailer, a transactional email API.",
+    "type": "library",
+    "license": "MIT",
+    "homepage": "https://quemailer.com",
+    "keywords": ["quemailer", "email", "transactional-email", "mail", "api"],
+    "authors": [
+        {
+            "name": "QueMailer",
+            "homepage": "https://quemailer.com"
+        }
+    ],
+    "require": {
+        "php": ">=7.4",
+        "ext-curl": "*",
+        "ext-json": "*"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.5 || ^10.0"
+    },
+    "autoload": {
+        "psr-4": {
+            "QueMailer\\": "src/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "QueMailer\\Tests\\": "tests/"
+        }
+    },
+    "config": {
+        "sort-packages": true
+    },
+    "scripts": {
+        "test": "phpunit"
+    }
+}

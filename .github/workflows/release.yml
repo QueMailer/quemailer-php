@@ -1,0 +1,58 @@
+name: release
+
+on:
+  push:
+    branches: [main, master]
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    if: ${{ !contains(github.event.head_commit.message, '--skip-release') && !contains(github.event.head_commit.message, '[skip ci]') }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: "8.3"
+          extensions: curl, json
+          coverage: none
+
+      - name: Test
+        run: |
+          composer install --prefer-dist --no-progress
+          vendor/bin/phpunit
+
+      - name: Compute next version
+        id: ver
+        run: |
+          latest=$(git tag -l 'v*' | sort -V | tail -n1)
+          if [ -z "$latest" ]; then
+            next="v0.1.0"
+          else
+            v=${latest#v}
+            major=${v%%.*}; rest=${v#*.}; minor=${rest%%.*}; patch=${rest#*.}
+            next="v${major}.${minor}.$((patch + 1))"
+          fi
+          echo "next=$next" >> "$GITHUB_OUTPUT"
+          echo "Releasing $next (latest was ${latest:-none})"
+
+      - name: Sync VERSION constant
+        run: |
+          v='${{ steps.ver.outputs.next }}'
+          sed -i -E "s/(public const VERSION = ')[^']*(';)/\1${v#v}\2/" src/QueMailer.php
+
+      - name: Commit, tag and push
+        run: |
+          v='${{ steps.ver.outputs.next }}'
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "release $v [skip ci]" || echo "nothing to commit"
+          git tag -a "$v" -m "$v"
+          git push --atomic origin "HEAD:${GITHUB_REF_NAME}" "refs/tags/$v"
